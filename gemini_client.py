@@ -1,5 +1,13 @@
 import os
+import asyncio
+import logging
 import google.generativeai as genai
+
+from google.api_core.exceptions import ResourceExhausted
+
+
+TIMEOUT = 30
+MAX_RETRIES = 3
 
 
 def create_model():
@@ -27,10 +35,30 @@ def build_prompt(slide_text):
 
 
 async def explain_slide(model, slide_text):
-    """Asynchronously send slide content to Gemini."""
+    """Explain a slide with timeout and retry handling."""
 
     prompt = build_prompt(slide_text)
 
-    response = await model.generate_content_async(prompt)
+    for attempt in range(MAX_RETRIES):
+        try:
+            response = await asyncio.wait_for(
+                model.generate_content_async(
+                    prompt,
+                    request_options={"retry": None}
+                ),
+                timeout=TIMEOUT
+            )
 
-    return response.text
+            return response.text
+
+        except ResourceExhausted:
+            if attempt == MAX_RETRIES - 1:
+                raise
+
+            delay = 2 ** (attempt + 1)
+
+            logging.warning(
+                f"Rate limit reached. Retrying in {delay} seconds."
+            )
+
+            await asyncio.sleep(delay)
