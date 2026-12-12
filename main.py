@@ -1,9 +1,34 @@
 import asyncio
 import json
+import argparse
 from pathlib import Path
 
 from pptx_parser import extract_slides
 from gemini_client import create_model, explain_slide
+
+
+def parse_arguments():
+    """Parse command line arguments."""
+
+    parser = argparse.ArgumentParser(
+        description="Explain PowerPoint slides using Gemini AI."
+    )
+
+    parser.add_argument(
+        "file_path",
+        type=Path,
+        help="Path to the PowerPoint file"
+    )
+
+    args = parser.parse_args()
+
+    if args.file_path.suffix.lower() != ".pptx":
+        parser.error("The input file must be a .pptx file")
+
+    if not args.file_path.is_file():
+        parser.error("The input file does not exist")
+
+    return args
 
 
 def save_results(file_path, results):
@@ -18,10 +43,11 @@ def save_results(file_path, results):
 
 
 async def main():
-    file_path = "demo.pptx"
+    args = parse_arguments()
+    file_path = args.file_path
 
     model = create_model()
-    slides = extract_slides(file_path)
+    slides = extract_slides(str(file_path))
 
     tasks = [
         explain_slide(model, slide["text"])
