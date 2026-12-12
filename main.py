@@ -1,15 +1,26 @@
+import asyncio
+
+from pptx_parser import extract_slides
 from gemini_client import create_model, explain_slide
 
 
-def main():
+async def main():
     model = create_model()
 
-    slide_text = "Recursion is a function that calls itself."
+    slides = extract_slides("demo.pptx")
 
-    explanation = explain_slide(model, slide_text)
+    tasks = [
+        explain_slide(model, slide["text"])
+        for slide in slides
+    ]
 
-    print(explanation)
+    explanations = await asyncio.gather(*tasks)
+
+    for slide, explanation in zip(slides, explanations):
+        print(f"Slide {slide['slide_number']}:")
+        print(explanation)
+        print("-" * 50)
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

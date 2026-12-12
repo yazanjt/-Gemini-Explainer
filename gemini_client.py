@@ -26,10 +26,11 @@ def build_prompt(slide_text):
     )
 
 
-def explain_slide(model, slide_text):
-    """Send slide content to Gemini and return the explanation."""
+async def explain_slide(model, slide_text):
+    """Asynchronously send slide content to Gemini."""
 
     prompt = build_prompt(slide_text)
-    response = model.generate_content(prompt)
+
+    response = await model.generate_content_async(prompt)
 
     return response.text
